@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Token Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --surface: #f4f4f5;
+      --border: #e4e4e7;
+      --text: #18181b;
+      --muted: #71717a;
+      --accent: #6366f1;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --btn: #f4f4f5;
+      --btn-hover: #e4e4e7;
+      --radius: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #18181b;
+        --surface: #27272a;
+        --border: #3f3f46;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --btn: #27272a;
+        --btn-hover: #3f3f46;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+      width: 280px;
+      min-height: 200px;
+      padding: 14px;
+      line-height: 1.5;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .logo {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo svg {
+      width: 16px;
+      height: 16px;
+      color: white;
+    }
+
+    .title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Status card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .not-claude {
+      text-align: center;
+      padding: 20px 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .not-claude strong {
+      display: block;
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    /* Stats */
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat-value {
+      font-weight: 600;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.ok    { color: var(--ok); }
+    .stat-value.warn  { color: var(--warn); }
+    .stat-value.danger { color: var(--danger); }
+
+    /* Progress bar */
+    .bar-wrap {
+      margin: 10px 0 8px;
+    }
+
+    .bar-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ok);
+      transition: width 0.4s ease, background 0.3s ease;
+    }
+
+    .bar-fill.warn   { background: var(--warn); }
+    .bar-fill.danger { background: var(--danger); }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 0;
+    }
+
+    .toggle-label {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .toggle {
+      position: relative;
+      width: 36px;
+      height: 20px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: var(--accent);
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(16px);
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 7px 12px;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--btn);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .url-badge {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
+      margin-bottom: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 10px 0;
+    }
+
+    #status-msg {
+      font-size: 11px;
+      color: var(--ok);
+      text-align: center;
+      height: 14px;
+      transition: opacity 0.3s;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">
+      <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="5" width="3" height="8" rx="1" fill="currentColor" opacity="0.5"/>
+        <rect x="5" y="2" width="3" height="11" rx="1" fill="currentColor" opacity="0.75"/>
+        <rect x="9" y="4" width="3" height="9" rx="1" fill="currentColor" opacity="0.9"/>
+        <rect x="13" y="1" width="2" height="12" rx="1" fill="currentColor"/>
+      </svg>
+    </div>
+    <div>
+      <div class="title">Token Tracker</div>
+      <div class="subtitle">for claude.ai</div>
+    </div>
+  </div>
+
+  <div id="main-content">
+    <div class="not-claude" id="not-on-claude">
+      <strong>Not on claude.ai</strong>
+      Navigate to claude.ai to start tracking token usage.
+    </div>
+
+    <div id="tracker-content" style="display:none">
+      <span class="url-badge" id="tab-url"></span>
+
+      <div class="card">
+        <div class="bar-wrap">
+          <div class="bar-track">
+            <div class="bar-fill" id="popup-bar" style="width:0%"></div>
+          </div>
+          <div class="bar-label">
+            <span id="popup-used-label">0 used</span>
+            <span id="popup-pct">0%</span>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">Tokens used</span>
+          <span class="stat-value" id="popup-used">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Currently typing</span>
+          <span class="stat-value" id="popup-typing">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Remaining</span>
+          <span class="stat-value" id="popup-remaining">—</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Context window</span>
+          <span class="stat-value">200,000</span>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="toggle-row">
+        <span class="toggle-label">Show widget on page</span>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-enabled" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <button class="btn" id="btn-reset">↺ Reset Token Count</button>
+      <div id="status-msg"></div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

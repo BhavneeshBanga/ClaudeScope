@@ -1,0 +1,233 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Claude Token Tracker v2 — Compact inline widget
+   Sits flush below the textarea as a slim single-line bar.
+   Expandable detail panel on click.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --ctt-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Light theme */
+  --ctt-text:          #374151;
+  --ctt-muted:         #9ca3af;
+  --ctt-track:         rgba(0,0,0,0.08);
+  --ctt-btn:           rgba(0,0,0,0.06);
+  --ctt-btn-hover:     rgba(0,0,0,0.12);
+  --ctt-detail-bg:     rgba(0,0,0,0.03);
+  --ctt-detail-border: rgba(0,0,0,0.07);
+  --ctt-sep:           rgba(0,0,0,0.08);
+
+  /* Bar colors */
+  --ctt-ok:     #22c55e;
+  --ctt-warn:   #f59e0b;
+  --ctt-danger: #ef4444;
+  --ctt-typing: rgba(99,102,241,0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ctt-text:          #d1d5db;
+    --ctt-muted:         #6b7280;
+    --ctt-track:         rgba(255,255,255,0.10);
+    --ctt-btn:           rgba(255,255,255,0.07);
+    --ctt-btn-hover:     rgba(255,255,255,0.14);
+    --ctt-detail-bg:     rgba(255,255,255,0.03);
+    --ctt-detail-border: rgba(255,255,255,0.07);
+    --ctt-sep:           rgba(255,255,255,0.08);
+  }
+}
+
+html.dark #ctt-widget,
+body.dark #ctt-widget,
+[data-color-scheme="dark"] #ctt-widget {
+  --ctt-text:          #d1d5db;
+  --ctt-muted:         #6b7280;
+  --ctt-track:         rgba(255,255,255,0.10);
+  --ctt-btn:           rgba(255,255,255,0.07);
+  --ctt-btn-hover:     rgba(255,255,255,0.14);
+  --ctt-detail-bg:     rgba(255,255,255,0.03);
+  --ctt-detail-border: rgba(255,255,255,0.07);
+  --ctt-sep:           rgba(255,255,255,0.08);
+}
+
+/* ─── Widget root ─────────────────────────────────────────────────────────── */
+
+#ctt-widget {
+  font-family: var(--ctt-font);
+  font-size: 11.5px;
+  color: var(--ctt-text);
+  padding: 5px 4px 4px;
+  margin: 0;
+  border-top: 1px solid var(--ctt-sep);
+  animation: ctt-in 0.2s ease both;
+  position: relative;
+  z-index: 5;
+  user-select: none;
+}
+
+@keyframes ctt-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Main bar row ────────────────────────────────────────────────────────── */
+
+.ctt-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+}
+
+.ctt-label-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--ctt-muted);
+  font-size: 11px;
+}
+
+.ctt-label-left strong {
+  color: var(--ctt-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ctt-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  color: var(--ctt-muted);
+}
+
+.ctt-bar-track {
+  flex: 1;
+  height: 5px;
+  background: var(--ctt-track);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+  min-width: 40px;
+}
+
+.ctt-bar-fill {
+  position: absolute;
+  left: 0; top: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ctt-ok);
+  transition: width 0.45s cubic-bezier(0.4,0,0.2,1), background 0.3s ease;
+}
+
+.ctt-bar-fill[data-tier="warn"]   { background: var(--ctt-warn); }
+.ctt-bar-fill[data-tier="danger"] { background: var(--ctt-danger); }
+
+.ctt-bar-typing {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: var(--ctt-typing);
+  border-radius: 0 999px 999px 0;
+  transition: width 0.15s ease;
+}
+
+.ctt-label-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ctt-pct {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ctt-muted);
+  min-width: 36px;
+  text-align: right;
+}
+
+.ctt-pct[data-tier="warn"]   { color: var(--ctt-warn); }
+.ctt-pct[data-tier="danger"] { color: var(--ctt-danger); font-weight: 700; }
+
+.ctt-expand-btn,
+.ctt-reset-btn {
+  font-family: var(--ctt-font);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--ctt-muted);
+  background: var(--ctt-btn);
+  border: none;
+  border-radius: 5px;
+  padding: 2px 5px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  outline: none;
+}
+
+.ctt-expand-btn:hover,
+.ctt-reset-btn:hover {
+  background: var(--ctt-btn-hover);
+  color: var(--ctt-text);
+}
+
+.ctt-reset-btn {
+  font-size: 13px;
+  padding: 1px 5px;
+}
+
+/* ─── Detail panel ────────────────────────────────────────────────────────── */
+
+.ctt-detail {
+  margin-top: 6px;
+  padding: 8px 6px 7px;
+  background: var(--ctt-detail-bg);
+  border: 1px solid var(--ctt-detail-border);
+  border-radius: 8px;
+  animation: ctt-in 0.15s ease both;
+}
+
+.ctt-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+}
+
+.ctt-detail-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctt-detail-label {
+  font-size: 11px;
+  color: var(--ctt-muted);
+}
+
+.ctt-detail-val {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ctt-text);
+}
+
+.ctt-typing-val { color: #6366f1; }
+
+.ctt-detail-val[data-tier="warn"]   { color: var(--ctt-warn); }
+.ctt-detail-val[data-tier="danger"] { color: var(--ctt-danger); }
+
+.ctt-disclaimer {
+  font-size: 10px;
+  color: var(--ctt-muted);
+  margin: 0;
+  opacity: 0.75;
+}
+
+@media (max-width: 540px) {
+  .ctt-label-left { display: none; }
+  .ctt-detail-grid { grid-template-columns: 1fr; }
+}
